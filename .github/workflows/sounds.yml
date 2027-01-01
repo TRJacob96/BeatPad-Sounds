@@ -23,8 +23,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       NUMBER: ${{ github.event.issue.number }}
-      REPLY_FILE: ${{ runner.temp }}/reply.md
     steps:
+      - name: Pick a place for the reply
+        run: echo "REPLY_FILE=$RUNNER_TEMP/reply.md" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v4
 
       - name: Make sure ffmpeg is installed

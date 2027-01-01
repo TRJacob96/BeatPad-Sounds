@@ -239,6 +239,16 @@ class Wiring(unittest.TestCase):
         for risky in ("issue.title", "issue.body", "comment.body", "head_ref"):
             self.assertNotIn(risky, text)
 
+    def test_job_level_env_only_uses_contexts_github_allows_there(self):
+        # GitHub refuses the whole file if a job-level env reads the runner context
+        wf = self.load(".github/workflows/sounds.yml")
+        for name, job in wf["jobs"].items():
+            for key, value in job.get("env", {}).items():
+                self.assertNotIn("runner.", str(value), "%s env %s" % (name, key))
+        setup = wf["jobs"]["publish"]["steps"][0]["run"]
+        self.assertIn("REPLY_FILE=", setup)
+        self.assertIn("GITHUB_ENV", setup)
+
     def test_catalog_in_template_is_valid(self):
         index = json.loads(read(os.path.join(REPO, "index.json")))
         for s in index["sounds"]:
