@@ -1,0 +1,91 @@
+name: Check and publish sounds
+
+# Every ten minutes this looks in the inbox. New sounds get a computer check (the owner reads the
+# report), and sounds the owner approved are saved into sounds/ and index.json.
+# It costs nothing when the inbox is quiet: it looks, sees nothing, and stops.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: inbox
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      INBOX_URL: ${{ secrets.INBOX_URL }}
+      ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is there anything to do?
+        id: look
+        run: |
+          if [ -z "$INBOX_URL" ] || [ -z "$ADMIN_KEY" ]; then
+            echo "The INBOX_URL and ADMIN_KEY secrets are not set yet. See SETUP.md."
+            echo "state=unset" >> "$GITHUB_OUTPUT"
+          else
+            echo "state=$(python3 .github/scripts/inbox_sync.py --look)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Make sure ffmpeg is installed
+        if: steps.look.outputs.state == 'work'
+        run: command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+
+      - uses: actions/setup-python@v5
+        if: steps.look.outputs.state == 'work'
+        with:
+          python-version: "3.12"
+
+      # If the listening tools can't be set up, the sounds still come through with a note
+      # telling the owner the computer check didn't run.
+      - name: Install the listening tools
+        if: steps.look.outputs.state == 'work'
+        continue-on-error: true
+        run: pip install --quiet sherpa-onnx numpy
+
+      - name: Remember the check models between runs
+        id: models
+        if: steps.look.outputs.state == 'work'
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: check-models-v1
+
+      - name: Download the check models
+        if: steps.look.outputs.state == 'work' && steps.models.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: |
+          # if anything goes wrong, leave no half-filled folder behind for the cache to remember
+          if ! (
+            set -e
+            mkdir -p models
+            cd models
+            base=https://github.com/k2-fsa/sherpa-onnx/releases/download
+            curl -sSL --fail "$base/asr-models/sherpa-onnx-whisper-base.en.tar.bz2" | tar xj
+            curl -sSL --fail "$base/audio-tagging-models/sherpa-onnx-zipformer-small-audio-tagging-2024-04-15.tar.bz2" | tar xj
+            # keep only the small versions we use
+            rm -rf sherpa-onnx-whisper-base.en/test_wavs sherpa-onnx-zipformer-small-audio-tagging-2024-04-15/test_wavs
+            rm -f sherpa-onnx-whisper-base.en/base.en-encoder.onnx sherpa-onnx-whisper-base.en/base.en-decoder.onnx
+            rm -f sherpa-onnx-zipformer-small-audio-tagging-2024-04-15/model.onnx
+          ); then
+            rm -rf models
+            exit 1
+          fi
+
+      - name: Check new sounds and publish approved ones
+        if: steps.look.outputs.state == 'work'
+        env:
+          MODEL_DIR: models
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 .github/scripts/inbox_sync.py

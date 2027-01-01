@@ -7,12 +7,15 @@
 <meta name="description" content="Send in a sound for BeatPad, the soundboard for Meta Quest, and listen to what the community has made.">
 <!-- Optional: put the repo here (owner/repo) if this page is not served from owner.github.io/repo -->
 <meta name="beatpad-repo" content="TRJacob96/BeatPad-Sounds">
+<!-- The address of the inbox (the Cloudflare Worker that takes sounds in). See SETUP.md. -->
+<meta name="beatpad-inbox" content="">
 <style>
   :root {
     --bg: #0d0f16; --panel: #171a24; --panel2: #222736; --line: #2c3244;
     --text: #f2f4fa; --dim: #8e95a8; --accent: #7c5cff; --good: #22d3a6; --warn: #ff5470; --gold: #ffb020;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html { background: var(--bg); }
   body {
     margin: 0; color: var(--text); background: var(--bg);
@@ -51,7 +54,7 @@
   }
 
   /* ---------- form ---------- */
-  form { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+  form { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .wide { grid-column: 1 / -1; }
   label { display: block; font-size: 12px; letter-spacing: .06em; color: var(--dim); font-weight: 800; text-transform: uppercase; margin-bottom: 6px; }
   input[type=text], select {
@@ -66,13 +69,13 @@
   .drop:hover, .drop.over { border-color: var(--accent); background: rgba(124, 92, 255, .08); transform: scale(1.01); }
   .drop input { display: none; }
   .check { display: none; margin-top: 12px; background: var(--panel2); border-radius: 12px; padding: 12px 14px; }
-  .check.show { display: flex; gap: 14px; align-items: center; animation: rise .3s ease both; }
-  .check canvas { flex: 1; height: 44px; min-width: 0; }
+  .check.show { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; animation: rise .3s ease both; }
+  .check canvas { flex: 1 1 140px; width: 0; min-width: 140px; height: 44px; }
   .check .meta { font-size: 14px; }
   .check .meta b { display: block; }
   .ok { color: var(--good); } .bad { color: var(--warn); }
   .rules { display: flex; gap: 10px; align-items: flex-start; color: var(--dim); font-size: 14px; }
-  .rules input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--accent); }
+  .rules input { flex: none; margin-top: 4px; width: 18px; height: 18px; accent-color: var(--accent); }
   button, .btn {
     font: inherit; font-weight: 800; letter-spacing: .03em; border: 0; border-radius: 12px; padding: 13px 20px; cursor: pointer;
     background: var(--accent); color: #fff; transition: transform .12s, filter .15s, opacity .2s; text-decoration: none; display: inline-block;
@@ -112,7 +115,47 @@
   code { background: var(--panel2); padding: 6px 10px; border-radius: 8px; font-size: 15px; }
   footer { color: var(--dim); font-size: 13px; margin-top: 46px; text-align: center; }
 
-  @media (max-width: 640px) { form { grid-template-columns: 1fr; } .tools input { max-width: none; margin-left: 0; } }
+  /* ---------- sending ---------- */
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .sending { display: none; margin-top: 12px; }
+  .sending.show { display: block; }
+  .bar { height: 8px; background: var(--panel2); border-radius: 99px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #ff4fa3); transition: width .2s; }
+  .thanks { display: none; text-align: center; padding: 16px 6px 6px; }
+  .thanks.show { display: block; animation: rise .4s ease both; }
+  .thanks .big { font-size: 22px; font-weight: 800; color: var(--good); }
+  .err { color: #ff8da1; }
+
+  /* ---------- owner mode ---------- */
+  #owner { display: none; }
+  #owner.show { display: block; animation: rise .35s ease both; }
+  .keyrow { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .keyrow input[type=password] { flex: 1; min-width: 200px; background: var(--panel2); color: var(--text); border: 2px solid transparent; border-radius: 12px; padding: 12px 14px; font: inherit; }
+  .keyrow input[type=password]:focus { outline: none; border-color: var(--accent); }
+  .counts { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 10px; }
+  .count { background: var(--panel2); border-radius: 12px; padding: 8px 14px; font-size: 13px; color: var(--dim); }
+  .count b { color: var(--text); font-size: 18px; margin-right: 6px; }
+  .items { display: grid; gap: 12px; margin-top: 12px; }
+  .item { background: var(--panel2); border-radius: 14px; padding: 14px 16px; border-left: 5px solid var(--line); }
+  .item.fresh { animation: rise .3s ease both; }
+  .item.flagged { border-left-color: var(--warn); } .item.review { border-left-color: var(--gold); }
+  .item.clean { border-left-color: var(--good); } .item.unusable { border-left-color: #6b7280; }
+  .item .top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .item .name { font-weight: 800; font-size: 17px; }
+  .item .who { color: var(--dim); font-size: 13px; }
+  .pill { font-size: 11px; font-weight: 800; letter-spacing: .05em; border-radius: 999px; padding: 3px 10px; background: var(--panel); color: var(--dim); text-transform: uppercase; }
+  .pill.flagged { background: rgba(255, 84, 112, .18); color: #ff8da1; } .pill.review { background: rgba(255, 176, 32, .16); color: var(--gold); }
+  .pill.clean { background: rgba(34, 211, 166, .16); color: var(--good); } .pill.unusable { background: #2b2f3a; color: #9aa3b5; }
+  .flags { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
+  .flags li { padding: 2px 0; } .flags li.bad { color: #ff8da1; } .flags li.note { color: var(--gold); }
+  .heard { color: var(--dim); font-size: 13px; margin-top: 6px; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .acts button { padding: 9px 16px; font-size: 14px; }
+  button.yes { background: var(--good); color: #062a22; } button.no { background: var(--panel); color: #ff8da1; }
+  button.sure { background: var(--warn); color: #fff; }
+  #ownerLink { color: var(--dim); }
+
+  @media (max-width: 640px) { form { grid-template-columns: minmax(0, 1fr); } .tools input { max-width: none; margin-left: 0; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -125,20 +168,21 @@
       <div class="by">by TRJacob</div>
     </div>
   </header>
-  <p class="lead">Sounds made by BeatPad users, for the soundboard on Meta Quest. Send yours in below. New sounds are looked at within 1 to 2 days, and once approved they show up in the app's Community tab.</p>
+  <p class="lead">Sounds made by BeatPad users, for the soundboard on Meta Quest. Send yours in below, no account needed. Every sound is checked by a computer and then by hand, usually within 1 to 2 days. Once approved it shows up in the app's Community tab.</p>
 
   <div id="setup" class="banner" hidden></div>
 
   <h2>Send in a sound</h2>
   <ol class="steps">
     <li><b>Fill this in</b>Your name, the sound's name, and the file.</li>
-    <li><b>Attach it on GitHub</b>The next page is GitHub's form with your answers filled in. Attach the same file and press Submit. A free GitHub account is needed for this step.</li>
-    <li><b>Wait 1 to 2 days</b>Every sound is checked by hand before it goes live.</li>
+    <li><b>Press SEND</b>That's it. No account, no sign-in.</li>
+    <li><b>Wait 1 to 2 days</b>Sounds with swearing or upsetting noises are turned away.</li>
     <li><b>Find it in BeatPad</b>Community tab, then REFRESH.</li>
   </ol>
 
   <div class="card" style="margin-top:14px">
     <form id="form" autocomplete="off">
+      <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" type="text" tabindex="-1" autocomplete="off"></div>
       <div>
         <label for="author">Your name</label>
         <input id="author" type="text" maxlength="30" placeholder="Sam">
@@ -157,8 +201,8 @@
       <div>
         <label>Your sound</label>
         <div class="drop" id="drop">
-          <span id="dropText">Tap to choose a file, or drop it here<br><small>wav, mp3 or ogg, up to 30 seconds</small></span>
-          <input id="file" type="file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.flac,.zip">
+          <span id="dropText">Tap to choose a file, or drop it here<br><small>wav, mp3 or ogg, up to 30 seconds and 4 MB</small></span>
+          <input id="file" type="file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.flac">
         </div>
       </div>
       <div class="wide check" id="check">
@@ -168,13 +212,19 @@
       </div>
       <label class="wide rules" for="rules" style="text-transform:none;letter-spacing:0;font-size:14px;font-weight:400">
         <input id="rules" type="checkbox">
-        <span>This sound is mine, or it is public domain / CC0. It isn't taken from a song, a game or a film. It is clean, and I'm happy for it to be shown in BeatPad with the name above.</span>
+        <span>This sound is mine, or it is public domain / CC0. It isn't taken from a song, a game or a film. It is clean: no swearing, nothing scary or upsetting. I'm happy for it to be shown in BeatPad with the name above.</span>
       </label>
       <div class="wide">
-        <button type="submit" id="go" disabled>CONTINUE ON GITHUB</button>
+        <button type="submit" id="go" disabled>SEND</button>
         <p class="hint" id="goHint" style="margin-top:10px">Fill in everything above to continue.</p>
+        <div class="sending" id="sending"><div class="bar"><i id="barFill"></i></div><p class="hint" id="sendText" style="margin-top:8px">Sending...</p></div>
       </div>
     </form>
+    <div class="thanks" id="thanks">
+      <div class="big">Sent! Thank you.</div>
+      <p class="hint" style="margin:8px 0 16px">It will be looked at within 1 to 2 days. If it's approved it shows up in the BeatPad Community tab.</p>
+      <button type="button" class="ghost" id="again">SEND ANOTHER</button>
+    </div>
   </div>
 
   <h2>Community sounds</h2>
@@ -191,7 +241,32 @@
     <p class="hint" style="margin-top:12px">Then press ADD on any sound to put it on your pads.</p>
   </div>
 
-  <footer>BeatPad by TRJacob. Sounds belong to the people who made them.</footer>
+  <section id="owner" aria-label="Owner">
+    <h2>Owner mode</h2>
+    <div class="card">
+      <div id="lock">
+        <p style="margin-top:0">Only the owner can see the sounds people have sent. Enter your owner key.</p>
+        <div class="keyrow">
+          <input id="key" type="password" placeholder="Owner key" autocomplete="off" aria-label="Owner key">
+          <button type="button" id="unlock">UNLOCK</button>
+        </div>
+        <label class="rules" style="margin:12px 0 0;text-transform:none;letter-spacing:0;font-weight:400;font-size:14px"><input id="remember" type="checkbox"><span>Remember it on this device</span></label>
+        <p class="hint err" id="lockErr" style="margin-top:10px"></p>
+      </div>
+      <div id="desk" hidden>
+        <div class="keyrow">
+          <button type="button" class="ghost" id="refresh">REFRESH</button>
+          <button type="button" class="ghost" id="lockBtn">LOCK</button>
+          <span id="chipsOwner" style="display:contents"></span>
+        </div>
+        <div class="counts" id="counts"></div>
+        <p class="hint" id="deskNote"></p>
+        <div class="items" id="items"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>BeatPad by TRJacob. Sounds belong to the people who made them. <a href="#owner" id="ownerLink">Owner</a></footer>
 </main>
 
 <script>
@@ -199,9 +274,9 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
-  const MAX_SECONDS = 30, MAX_MB = 10;
+  const MAX_SECONDS = 30, MAX_MB = 4;
 
-  // ---------- which repo is this page for ----------
+  // ---------- which repo is this page for (only used for the "connect" text) ----------
   function detectRepo() {
     const q = new URLSearchParams(location.search).get('repo');
     if (q && REPO_RE.test(q)) return q;
@@ -214,15 +289,28 @@
   }
   const repo = detectRepo();
   $('conn').textContent = repo || 'owner/repo';
-  if (!repo) {
+
+  // ---------- where sounds are sent ----------
+  function detectInbox() {
+    const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const asked = new URLSearchParams(location.search).get('inbox');   // for trying it out on this computer
+    const meta = ((document.querySelector('meta[name="beatpad-inbox"]') || {}).content || '').trim();
+    try {
+      const u = new URL(local && asked ? asked : meta);
+      if (u.protocol === 'https:' || (local && u.protocol === 'http:')) return u.origin;
+    } catch (e) { /* no address */ }
+    return null;
+  }
+  const inbox = detectInbox();
+  if (!inbox) {
     const s = $('setup');
     s.hidden = false;
-    s.textContent = 'This page doesn\'t know which GitHub repo it belongs to yet. Open it from owner.github.io/repo, or add ?repo=owner/repo to the address.';
+    s.textContent = 'Sending sounds isn\'t switched on yet. The owner still has to finish setting up the inbox.';
   }
 
   // ---------- the form ----------
   const el = { author: $('author'), sound: $('sound'), cat: $('cat'), file: $('file'), rules: $('rules'), go: $('go'), hint: $('goHint') };
-  let fileOk = false, fileName = '', objectUrl = null, audio = null;
+  let fileOk = false, fileName = '', objectUrl = null, audio = null, sending = false;
 
   function refreshGo() {
     const missing = [];
@@ -230,10 +318,9 @@
     if (!el.sound.value.trim()) missing.push('the sound\'s name');
     if (!fileOk) missing.push('a sound file that passes the check');
     if (!el.rules.checked) missing.push('the tick box');
-    if (!repo) missing.push('the repo (see the red note at the top)');
-    el.go.disabled = missing.length > 0;
-    el.hint.textContent = missing.length ? 'Still needed: ' + missing.join(', ') + '.' :
-      'On the next page attach the same file' + (fileName ? ' (' + fileName + ')' : '') + ' and press Submit new issue.';
+    if (!inbox) missing.push('the inbox (see the red note at the top)');
+    el.go.disabled = sending || missing.length > 0;
+    if (!sending) el.hint.textContent = missing.length ? 'Still needed: ' + missing.join(', ') + '.' : 'Ready. Press SEND.';
   }
   ['input', 'change'].forEach(ev => document.getElementById('form').addEventListener(ev, refreshGo));
 
@@ -277,10 +364,8 @@
     if (!f) { refreshGo(); return; }
     fileName = f.name;
     $('dropText').textContent = f.name;
-    if (f.size > MAX_MB * 1024 * 1024) { say(false, 'Too big', 'GitHub takes files up to ' + MAX_MB + ' MB.'); refreshGo(); return; }
-    if (/\.zip$/i.test(f.name)) {
-      fileOk = true;
-      say(true, 'Zip file', 'It will be opened and checked after you send it.');
+    if (f.size > MAX_MB * 1024 * 1024) {
+      say(false, 'Too big', 'The limit is ' + MAX_MB + ' MB (this is ' + (f.size / 1048576).toFixed(1) + ' MB). Try a shorter clip, or an mp3.');
       refreshGo(); return;
     }
     try {
@@ -293,7 +378,7 @@
       if (len > MAX_SECONDS + 0.5) say(false, len.toFixed(1) + ' seconds', 'Too long. The limit is ' + MAX_SECONDS + ' seconds.');
       else { fileOk = true; say(true, len.toFixed(1) + ' seconds', 'Sounds good, this file can be sent.'); }
     } catch (e) {
-      say(false, 'Couldn\'t read this file', 'Use a wav, mp3 or ogg file, or a zip holding one.');
+      say(false, 'Couldn\'t read this file', 'Use a wav, mp3 or ogg file.');
     }
     refreshGo();
   }
@@ -305,17 +390,58 @@
     audio.play().catch(() => {});
   });
 
+  // ---------- sending ----------
   $('form').addEventListener('submit', e => {
     e.preventDefault();
-    if (el.go.disabled || !repo) return;
-    const q = new URLSearchParams({
-      template: 'submit-sound.yml',
-      title: '[Sound] ' + el.sound.value.trim(),
-      author: el.author.value.trim(),
-      sound_name: el.sound.value.trim(),
-      category: el.cat.value
-    });
-    window.open('https://github.com/' + repo + '/issues/new?' + q.toString(), '_blank', 'noopener');
+    if (el.go.disabled || !inbox || sending) return;
+    const data = new FormData();
+    data.set('author', el.author.value.trim());
+    data.set('sound', el.sound.value.trim());
+    data.set('category', el.cat.value);
+    data.set('website', $('website').value);
+    data.set('file', el.file.files[0]);
+
+    sending = true;
+    $('sending').classList.add('show');
+    $('barFill').style.width = '0';
+    $('sendText').textContent = 'Sending...';
+    $('sendText').classList.remove('err');
+    el.go.disabled = true;
+
+    const fail = message => {
+      sending = false;
+      $('sendText').textContent = message;
+      $('sendText').classList.add('err');
+      refreshGo();
+    };
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', inbox + '/api/submit');
+    xhr.upload.onprogress = p => { if (p.lengthComputable) $('barFill').style.width = Math.round(p.loaded / p.total * 100) + '%'; };
+    xhr.onerror = () => fail('Couldn\'t reach the inbox. Check your connection and try again.');
+    xhr.ontimeout = xhr.onerror;
+    xhr.timeout = 120000;
+    xhr.onload = () => {
+      let reply = {};
+      try { reply = JSON.parse(xhr.responseText); } catch (err) { /* not json */ }
+      if (xhr.status === 200 && reply.ok) {
+        sending = false;
+        $('form').hidden = true;
+        $('thanks').classList.add('show');
+      } else {
+        fail(reply.error || 'That didn\'t go through (error ' + xhr.status + '). Try again.');
+      }
+    };
+    xhr.send(data);
+  });
+
+  $('again').addEventListener('click', () => {
+    $('thanks').classList.remove('show');
+    $('form').hidden = false;
+    $('sending').classList.remove('show');
+    el.sound.value = ''; el.file.value = ''; el.rules.checked = false; $('website').value = '';
+    $('check').classList.remove('show'); $('dropText').innerHTML = 'Tap to choose a file, or drop it here<br><small>wav, mp3 or ogg, up to 30 seconds and 4 MB</small>';
+    fileOk = false;
+    refreshGo();
   });
 
   // ---------- the gallery ----------
@@ -406,6 +532,206 @@
     try { await navigator.clipboard.writeText(t); b.textContent = 'COPIED'; } catch (e) { b.textContent = 'SELECT IT ABOVE'; }
     setTimeout(() => { b.textContent = 'COPY'; }, 1600);
   });
+
+  // ---------- owner mode ----------
+  // The key is only ever sent to the inbox address, and only in the Authorization header.
+  const STORE = 'beatpad-owner-key';
+  let ownerKey = null, desk = [], deskFilter = 'Waiting', ownerAudio = null, ownerUrl = null, playingId = null;
+  const details = {}, drawn = new Set();
+
+  function openOwner() {
+    $('owner').classList.add('show');
+    const saved = localStorage.getItem(STORE) || sessionStorage.getItem(STORE);
+    if (saved && !ownerKey) { ownerKey = saved; loadDesk(); }
+    else if (!ownerKey) $('key').focus();
+    $('owner').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('ownerLink').addEventListener('click', e => { e.preventDefault(); history.replaceState(null, '', '#owner'); openOwner(); });
+  if (location.hash === '#owner') openOwner();
+  window.addEventListener('hashchange', () => { if (location.hash === '#owner') openOwner(); });
+
+  async function api(path, body) {
+    if (!inbox) throw new Error('This page has no inbox address yet.');
+    const init = { headers: { Authorization: 'Bearer ' + ownerKey } };
+    if (body) { init.method = 'POST'; init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(body); }
+    let r;
+    try { r = await fetch(inbox + path, init); } catch (e) { throw new Error('Couldn\'t reach the inbox.'); }
+    if (path.startsWith('/api/file/') && r.ok) return r.blob();
+    let j = {};
+    try { j = await r.json(); } catch (e) { /* not json */ }
+    if (r.status === 401) { const err = new Error(j.error || 'That isn\'t the owner key.'); err.auth = true; throw err; }
+    if (!r.ok || j.ok === false) throw new Error(j.error || 'The inbox said no (' + r.status + ').');
+    return j;
+  }
+
+  $('unlock').addEventListener('click', unlock);
+  $('key').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+  async function unlock() {
+    const k = $('key').value.trim();
+    if (!k) return;
+    ownerKey = k;
+    $('lockErr').textContent = '';
+    if (await loadDesk()) {
+      (($('remember').checked ? localStorage : sessionStorage)).setItem(STORE, k);
+      $('key').value = '';
+    }
+  }
+  function lockDesk() {
+    stopOwnerAudio();
+    ownerKey = null; desk = [];
+    localStorage.removeItem(STORE); sessionStorage.removeItem(STORE);
+    $('desk').hidden = true; $('lock').hidden = false;
+  }
+  $('lockBtn').addEventListener('click', lockDesk);
+  $('refresh').addEventListener('click', loadDesk);
+
+  async function loadDesk() {
+    try {
+      desk = (await api('/api/items')).items;
+    } catch (e) {
+      if (e.auth) { lockDesk(); }
+      $('lock').hidden = false; $('desk').hidden = true;
+      $('lockErr').textContent = e.message;
+      return false;
+    }
+    $('lock').hidden = true; $('desk').hidden = false;
+    drawDesk();
+    // read the findings for everything waiting that has been checked
+    for (const it of desk.filter(i => i.status === 'pending' && i.verdict && !details[i.id]).slice(0, 30)) {
+      try { details[it.id] = (await api('/api/item/' + it.id)).item; drawDesk(); } catch (e) { break; }
+    }
+    return true;
+  }
+
+  const ago = iso => {
+    const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+    if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
+    if (m < 2880) return Math.round(m / 60) + ' h ago';
+    return Math.round(m / 1440) + ' days ago';
+  };
+  const VERDICT = { clean: 'Check: clean', review: 'Check: worth a listen', flagged: 'Check: flagged', unusable: "Can't be used" };
+
+  function drawDesk() {
+    const by = st => desk.filter(i => i.status === st).length;
+    const counts = $('counts');
+    counts.textContent = '';
+    [['Waiting', by('pending')], ['Flagged', desk.filter(i => i.status === 'pending' && i.verdict === 'flagged').length],
+     ['Approved', by('approved')], ['Published', by('published')], ['Rejected', by('rejected')]].forEach(([label, n]) => {
+      const d = document.createElement('div'); d.className = 'count';
+      const b = document.createElement('b'); b.textContent = n;
+      d.append(b, label); counts.append(d);
+    });
+
+    const chips = $('chipsOwner');
+    chips.textContent = '';
+    ['Waiting', 'All'].forEach(name => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip' + (name === deskFilter ? ' on' : ''); b.textContent = name.toUpperCase(); b.style.fontWeight = '700';
+      b.addEventListener('click', () => { deskFilter = name; drawDesk(); });
+      chips.append(b);
+    });
+
+    const shown = desk.filter(i => deskFilter === 'All' || i.status === 'pending');
+    shown.sort((a, b) => (deskFilter === 'Waiting' ? rank(a) - rank(b) : 0) || (a.id < b.id ? 1 : -1));
+    $('deskNote').textContent = desk.length ? 'The computer check runs about every 10 minutes. Approved sounds appear in the app a few minutes after you approve them.' : 'Nothing has been sent in yet.';
+    const box = $('items');
+    box.textContent = '';
+    if (!shown.length && desk.length) {
+      const d = document.createElement('p'); d.className = 'hint'; d.textContent = 'Nothing is waiting for you.'; box.append(d);
+    }
+    shown.forEach(it => box.append(itemCard(it)));
+  }
+  const rank = i => ({ flagged: 0, review: 1, unusable: 3, clean: 2 }[i.verdict] ?? 4);  // risky ones first, unchecked last
+
+  function itemCard(it) {
+    const d = details[it.id];
+    const card = document.createElement('div');
+    card.className = 'item ' + (it.status === 'pending' ? (it.verdict || '') : '');
+    if (!drawn.has(it.id)) { drawn.add(it.id); card.classList.add('fresh'); }
+    const top = document.createElement('div'); top.className = 'top';
+    const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = it.sound;
+    const who = document.createElement('span'); who.className = 'who';
+    who.textContent = 'by ' + it.author + '  -  ' + it.category + '  -  ' + (it.size / 1024).toFixed(0) + ' KB  -  ' + ago(it.created);
+    top.append(nm, who);
+    const pill = document.createElement('span');
+    if (it.status === 'pending') {
+      pill.className = 'pill ' + (it.verdict || '');
+      pill.textContent = it.verdict ? VERDICT[it.verdict] : 'Not checked yet';
+    } else { pill.className = 'pill'; pill.textContent = it.status; }
+    top.append(pill);
+    card.append(top);
+
+    if (d && d.report) {
+      if (d.report.flags.length) {
+        const ul = document.createElement('ul'); ul.className = 'flags';
+        d.report.flags.forEach(f => { const li = document.createElement('li'); li.className = f.level; li.textContent = f.detail; ul.append(li); });
+        card.append(ul);
+      }
+      if (d.report.reason) { const p = document.createElement('div'); p.className = 'heard'; p.textContent = d.report.reason; card.append(p); }
+      if (d.report.top && d.report.top.length) { const p = document.createElement('div'); p.className = 'heard'; p.textContent = 'Sounds like: ' + d.report.top.join(', '); card.append(p); }
+    }
+
+    if (it.status === 'pending' || it.status === 'approved') {
+      const acts = document.createElement('div'); acts.className = 'acts';
+      const play = document.createElement('button'); play.type = 'button'; play.className = 'ghost';
+      play.textContent = playingId === it.id ? 'STOP' : 'PLAY'; play.addEventListener('click', () => togglePlay(it.id));
+      acts.append(play);
+      if (it.status === 'pending') {
+        const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'yes';
+        ok.textContent = it.verdict === 'flagged' ? 'APPROVE ANYWAY' : 'APPROVE';
+        ok.disabled = it.verdict === 'unusable';
+        ok.addEventListener('click', () => decide(it, 'approve', ok));
+        acts.append(ok);
+      } else {
+        const note = document.createElement('span'); note.className = 'hint'; note.textContent = 'Approved. Publishing on the next check.'; acts.append(note);
+      }
+      const no = document.createElement('button'); no.type = 'button'; no.className = 'no'; no.textContent = 'REJECT';
+      no.addEventListener('click', () => {
+        if (no.dataset.sure) return decide(it, 'reject', no);
+        no.dataset.sure = '1'; no.textContent = 'SURE?'; no.classList.add('sure');
+        setTimeout(() => { delete no.dataset.sure; no.textContent = 'REJECT'; no.classList.remove('sure'); }, 3000);
+      });
+      acts.append(no);
+      card.append(acts);
+    }
+    return card;
+  }
+
+  async function decide(it, action, button) {
+    button.disabled = true;
+    try {
+      await api('/api/decide', { id: it.id, action });
+      stopOwnerAudio();
+      await loadDesk();
+    } catch (e) {
+      button.disabled = false;
+      $('deskNote').textContent = e.message;
+      $('deskNote').className = 'hint err';
+      setTimeout(() => { $('deskNote').className = 'hint'; }, 6000);
+    }
+  }
+
+  function stopOwnerAudio() {
+    if (ownerAudio) { ownerAudio.pause(); ownerAudio = null; }
+    if (ownerUrl) { URL.revokeObjectURL(ownerUrl); ownerUrl = null; }
+    playingId = null;
+  }
+  async function togglePlay(id) {
+    const wasPlaying = playingId === id;
+    stopOwnerAudio();
+    if (wasPlaying) { drawDesk(); return; }
+    try {
+      ownerUrl = URL.createObjectURL(await api('/api/file/' + id));
+      ownerAudio = new Audio(ownerUrl);
+      playingId = id;
+      ownerAudio.addEventListener('ended', () => { stopOwnerAudio(); drawDesk(); });
+      drawDesk();
+      await ownerAudio.play();
+    } catch (e) {
+      stopOwnerAudio(); drawDesk();
+      $('deskNote').textContent = e.message || 'Couldn\'t play that.';
+    }
+  }
 
   refreshGo();
   loadSounds();

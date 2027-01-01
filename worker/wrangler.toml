@@ -1,0 +1,17 @@
+# Only needed if you deploy with the wrangler command line tool. Deploying from the
+# Cloudflare website (see SETUP.md) doesn't use this file.
+name = "beatpad-inbox"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# Make a namespace first (npx wrangler kv namespace create INBOX) and paste its id here.
+[[kv_namespaces]]
+binding = "INBOX"
+id = "PASTE-THE-NAMESPACE-ID-HERE"
+
+[vars]
+# The address of the community page. Leave it out to let any page send.
+ALLOWED_ORIGIN = "https://trjacob96.github.io"
+
+# The owner key is a secret, so it is not written here:
+#   npx wrangler secret put ADMIN_KEY

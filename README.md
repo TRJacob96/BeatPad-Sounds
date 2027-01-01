@@ -2,18 +2,22 @@
 
 Sounds made by BeatPad users. The BeatPad app (Meta Quest) reads `index.json` from this repo and shows everything in its **Community** tab.
 
-**Send in a sound:** open the community page, `https://trjacob96.github.io/BeatPad-Sounds/`, fill in your name and the sound, then attach the file on the GitHub form it opens. New sounds are looked at within 1 to 2 days.
+**Send in a sound:** open the community page, <https://trjacob96.github.io/BeatPad-Sounds/>, type your name and the sound's name, pick the file and press SEND. No account needed. Every sound is checked by a computer and then by hand, usually within 1 to 2 days.
 
 ## Rules
 
 - Your own sound, or public domain / CC0. Nothing ripped from songs, games or films.
-- wav, mp3 or ogg (or a zip holding one), 30 seconds or shorter.
-- Keep it clean.
+- wav, mp3 or ogg, 4 MB and 30 seconds or shorter.
+- Keep it clean: no swearing, nothing scary or upsetting.
 
-## For the owner
+## How it fits together
 
-- Approving: add the label `approved` to a submission (or use BeatPad's REVIEW tab). `rejected` closes it with a polite note.
-- `.github/workflows/sounds.yml` does the publishing and only trusts labels set by the repo owner.
-- `.github/workflows/labels.yml` creates the labels the first time it runs.
-- `.github/scripts/process_submission.py` downloads the attachment, converts it to wav and updates `index.json`. Tests: `python3 -m unittest discover -s .github/scripts` (needs ffmpeg and PyYAML).
-- The page is `index.html`. Turn on GitHub Pages (Settings, Pages, deploy from `main`, `/ (root)`) to publish it.
+| Piece | What it does |
+| --- | --- |
+| `index.html` | The community page: the send form, the list of published sounds, and the owner's review desk (the **Owner** link). |
+| `worker/worker.js` | The inbox, a free Cloudflare Worker. Takes sounds from anyone, shows them only to the owner. |
+| `.github/workflows/inbox.yml` | Every 10 minutes: checks new sounds, publishes approved ones. |
+| `.github/scripts/` | The check (speech to text, sound tagging, word lists), the publishing, and their tests. |
+| `index.json`, `sounds/` | The published sounds the app downloads. |
+
+To set it up yourself, follow [SETUP.md](SETUP.md).
