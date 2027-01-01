@@ -1,0 +1,82 @@
+name: Publish sounds
+
+# Only the repo owner can set these labels in a way that counts: the jobs check who did it.
+# Labelling a submission "approved" publishes it. "rejected" closes it.
+
+on:
+  issues:
+    types: [labeled]
+
+concurrency:
+  group: sounds
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  publish:
+    if: github.event.label.name == 'approved' && github.event.sender.login == github.repository_owner
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.issue.number }}
+      REPLY_FILE: ${{ runner.temp }}/reply.md
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make sure ffmpeg is installed
+        run: command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+
+      - name: Turn the attachment into a sound
+        id: convert
+        run: |
+          set +e
+          python3 .github/scripts/process_submission.py
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Save it in the repo
+        if: steps.convert.outputs.status == '0'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.json sounds
+          git diff --cached --quiet && exit 0
+          git commit -m "Add sound from issue #${NUMBER}"
+          for try in 1 2 3; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break
+            sleep 5
+          done
+
+      - name: Tell the person who sent it
+        env:
+          STATUS: ${{ steps.convert.outputs.status }}
+        run: |
+          [ -f "$REPLY_FILE" ] || echo "Something went wrong while adding this sound. The owner will take a look." > "$REPLY_FILE"
+          gh issue comment "$NUMBER" --body-file "$REPLY_FILE"
+          if [ "$STATUS" = "0" ]; then
+            gh issue edit "$NUMBER" --remove-label pending
+            gh issue close "$NUMBER" --reason completed
+          else
+            gh issue edit "$NUMBER" --remove-label approved --add-label needs-fix
+          fi
+          if [ "$STATUS" != "0" ] && [ "$STATUS" != "2" ]; then
+            echo "The converter failed in an unexpected way (status $STATUS)."
+            exit 1
+          fi
+
+  reject:
+    if: github.event.label.name == 'rejected' && github.event.sender.login == github.repository_owner
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - name: Close it politely
+        run: |
+          gh issue comment "$NUMBER" --body "Thanks for sending this in. It isn't a fit for BeatPad right now, so it won't be added. You're welcome to send another one."
+          gh issue edit "$NUMBER" --remove-label pending
+          gh issue close "$NUMBER" --reason "not planned"

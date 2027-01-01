@@ -1,0 +1,78 @@
+{
+ "name": "BeatPad Community",
+ "version": 1,
+ "sounds": [
+  {
+   "id": "whoosh",
+   "name": "Whoosh",
+   "author": "TRJacob",
+   "category": "FX",
+   "file": "sounds/whoosh.wav",
+   "seconds": 1.1,
+   "bytes": 97064
+  },
+  {
+   "id": "thunder",
+   "name": "Thunder",
+   "author": "TRJacob",
+   "category": "Nature",
+   "file": "sounds/thunder.wav",
+   "seconds": 3.6,
+   "bytes": 317564
+  },
+  {
+   "id": "heartbeat",
+   "name": "Heartbeat",
+   "author": "TRJacob",
+   "category": "Nature",
+   "file": "sounds/heartbeat.wav",
+   "seconds": 1.7,
+   "bytes": 149984
+  },
+  {
+   "id": "shutter",
+   "name": "Camera Shutter",
+   "author": "TRJacob",
+   "category": "Fun",
+   "file": "sounds/shutter.wav",
+   "seconds": 0.3,
+   "bytes": 26504
+  },
+  {
+   "id": "knock",
+   "name": "Knock Knock",
+   "author": "TRJacob",
+   "category": "Fun",
+   "file": "sounds/knock.wav",
+   "seconds": 0.95,
+   "bytes": 83834
+  },
+  {
+   "id": "ping",
+   "name": "Ping",
+   "author": "TRJacob",
+   "category": "Alerts",
+   "file": "sounds/ping.wav",
+   "seconds": 1.1,
+   "bytes": 97064
+  },
+  {
+   "id": "bubbles",
+   "name": "Bubbles",
+   "author": "TRJacob",
+   "category": "Nature",
+   "file": "sounds/bubbles.wav",
+   "seconds": 1.0,
+   "bytes": 88244
+  },
+  {
+   "id": "cashregister",
+   "name": "Cash Register",
+   "author": "TRJacob",
+   "category": "Fun",
+   "file": "sounds/cashregister.wav",
+   "seconds": 1.5,
+   "bytes": 132344
+  }
+ ]
+}

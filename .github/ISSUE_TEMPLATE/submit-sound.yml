@@ -1,0 +1,64 @@
+name: Send in a sound
+description: Add a sound to the BeatPad Community tab. New sounds are looked at within 1 to 2 days.
+title: "[Sound] "
+labels: ["pending"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sending a sound in. Once it is approved it shows up in the BeatPad Community tab for everyone.
+
+        Sounds are checked by hand, usually within **1 to 2 days**.
+  - type: input
+    id: author
+    attributes:
+      label: Your name
+      description: Shown in the app as the author. A nickname is fine.
+      placeholder: Sam
+    validations:
+      required: true
+  - type: input
+    id: sound_name
+    attributes:
+      label: Sound name
+      description: What the pad will be called. Keep it short.
+      placeholder: Airhorn
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Drums
+        - Bass
+        - FX
+        - Fun
+        - Nature
+        - Voice
+        - Music
+        - Alerts
+        - Other
+      default: 0
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: Your sound file
+      description: |
+        Drag your sound into the box below, or tap it to pick the file. wav, mp3 or ogg, 30 seconds or shorter.
+        If GitHub won't take the audio file, put it in a .zip and attach that instead.
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Before you send
+      options:
+        - label: This sound is mine, or it is public domain / CC0. It is not taken from a song, a game or a film.
+          required: true
+        - label: It is clean, and 30 seconds or shorter.
+          required: true
+        - label: I'm happy for it to be shown in BeatPad with the name I gave above.
+          required: true

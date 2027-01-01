@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BeatPad Community Sounds</title>
+<meta name="description" content="Send in a sound for BeatPad, the soundboard for Meta Quest, and listen to what the community has made.">
+<!-- Optional: put the repo here (owner/repo) if this page is not served from owner.github.io/repo -->
+<meta name="beatpad-repo" content="TRJacob96/BeatPad-Sounds">
+<style>
+  :root {
+    --bg: #0d0f16; --panel: #171a24; --panel2: #222736; --line: #2c3244;
+    --text: #f2f4fa; --dim: #8e95a8; --accent: #7c5cff; --good: #22d3a6; --warn: #ff5470; --gold: #ffb020;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; color: var(--text); background: var(--bg);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 0 18px 64px; }
+  a { color: #b8a6ff; }
+
+  /* ---------- header ---------- */
+  header { padding: 44px 0 26px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .logo { display: grid; grid-template-columns: repeat(3, 18px); gap: 5px; }
+  .logo i { width: 18px; height: 18px; border-radius: 5px; animation: logo 2.4s ease-in-out infinite; }
+  .logo i:nth-child(1) { background: #7c5cff; } .logo i:nth-child(2) { background: #ff4fa3; animation-delay: .15s; }
+  .logo i:nth-child(3) { background: #ffb020; animation-delay: .3s; } .logo i:nth-child(4) { background: #22d3a6; animation-delay: .45s; }
+  .logo i:nth-child(5) { background: #2ec4ff; animation-delay: .6s; } .logo i:nth-child(6) { background: #8fd14f; animation-delay: .75s; }
+  .logo i:nth-child(7) { background: #ff6b4a; animation-delay: .9s; } .logo i:nth-child(8) { background: #4d7cff; animation-delay: 1.05s; }
+  .logo i:nth-child(9) { background: #7c5cff; animation-delay: 1.2s; }
+  @keyframes logo { 0%, 70%, 100% { transform: scale(1); opacity: .85; } 80% { transform: scale(1.22); opacity: 1; } }
+  h1 { margin: 0; font-size: clamp(28px, 6vw, 44px); line-height: 1.05; letter-spacing: -.5px; }
+  h1 span { background: linear-gradient(90deg, #7c5cff, #ff4fa3); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .by { color: var(--accent); font-weight: 700; font-size: 14px; margin-top: 4px; }
+  .lead { color: var(--dim); max-width: 640px; margin: 0 0 8px; }
+
+  h2 { font-size: 22px; margin: 38px 0 14px; }
+  .card { background: var(--panel); border-radius: 18px; padding: 22px; animation: rise .5s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- steps ---------- */
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  .steps li { background: var(--panel); border-radius: 14px; padding: 14px 16px 14px 56px; position: relative; color: var(--dim); font-size: 14px; }
+  .steps li b { color: var(--text); display: block; font-size: 15px; }
+  .steps li::before {
+    counter-increment: s; content: counter(s); position: absolute; left: 14px; top: 14px; width: 30px; height: 30px;
+    border-radius: 50%; background: var(--accent); color: #fff; font-weight: 800; display: grid; place-items: center;
+  }
+
+  /* ---------- form ---------- */
+  form { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+  .wide { grid-column: 1 / -1; }
+  label { display: block; font-size: 12px; letter-spacing: .06em; color: var(--dim); font-weight: 800; text-transform: uppercase; margin-bottom: 6px; }
+  input[type=text], select {
+    width: 100%; background: var(--panel2); color: var(--text); border: 2px solid transparent; border-radius: 12px;
+    padding: 12px 14px; font: inherit; transition: border-color .15s, background .15s;
+  }
+  input[type=text]:focus, select:focus { outline: none; border-color: var(--accent); }
+  .drop {
+    border: 2px dashed var(--line); border-radius: 14px; padding: 22px; text-align: center; color: var(--dim); cursor: pointer;
+    transition: border-color .2s, background .2s, transform .2s;
+  }
+  .drop:hover, .drop.over { border-color: var(--accent); background: rgba(124, 92, 255, .08); transform: scale(1.01); }
+  .drop input { display: none; }
+  .check { display: none; margin-top: 12px; background: var(--panel2); border-radius: 12px; padding: 12px 14px; }
+  .check.show { display: flex; gap: 14px; align-items: center; animation: rise .3s ease both; }
+  .check canvas { flex: 1; height: 44px; min-width: 0; }
+  .check .meta { font-size: 14px; }
+  .check .meta b { display: block; }
+  .ok { color: var(--good); } .bad { color: var(--warn); }
+  .rules { display: flex; gap: 10px; align-items: flex-start; color: var(--dim); font-size: 14px; }
+  .rules input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--accent); }
+  button, .btn {
+    font: inherit; font-weight: 800; letter-spacing: .03em; border: 0; border-radius: 12px; padding: 13px 20px; cursor: pointer;
+    background: var(--accent); color: #fff; transition: transform .12s, filter .15s, opacity .2s; text-decoration: none; display: inline-block;
+  }
+  button:hover { filter: brightness(1.12); } button:active { transform: scale(.96); }
+  button:disabled { opacity: .4; cursor: not-allowed; filter: none; transform: none; }
+  button.ghost { background: var(--panel2); }
+  .hint { color: var(--dim); font-size: 13px; margin: 0; }
+  .banner { background: rgba(255, 84, 112, .12); color: #ff8da1; border-radius: 12px; padding: 12px 14px; font-size: 14px; margin-bottom: 14px; }
+
+  /* ---------- gallery ---------- */
+  .tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .chip { background: var(--panel2); color: var(--dim); border-radius: 999px; padding: 8px 14px; font-size: 13px; letter-spacing: .04em; }
+  .chip.on { background: var(--accent); color: #fff; }
+  .tools input { flex: 1; min-width: 160px; max-width: 260px; margin-left: auto; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .pad {
+    position: relative; text-align: left; background: var(--panel); border-radius: 16px; padding: 14px 16px 18px; min-height: 104px;
+    color: var(--text); font-weight: 400; letter-spacing: 0; animation: rise .45s ease both; overflow: hidden;
+    border: 2px solid transparent; transition: transform .15s, border-color .2s, background .2s;
+  }
+  .pad:hover { transform: translateY(-3px); background: #1c2030; }
+  .pad.playing { border-color: var(--accent); background: #1d1b33; }
+  .pad .nm { font-weight: 800; font-size: 17px; padding-right: 38px; }
+  .pad .sub { color: var(--dim); font-size: 13px; margin-top: 2px; }
+  .pad .tag { position: absolute; right: 12px; top: 12px; font-size: 11px; font-weight: 800; color: var(--dim); background: var(--panel2); border-radius: 999px; padding: 3px 9px; }
+  .eq { position: absolute; left: 16px; bottom: 14px; display: flex; gap: 3px; align-items: flex-end; height: 18px; opacity: 0; transition: opacity .2s; }
+  .pad.playing .eq { opacity: 1; }
+  .eq i { width: 4px; height: 4px; border-radius: 2px; background: var(--good); }
+  .pad.playing .eq i { animation: bar .7s ease-in-out infinite; }
+  .eq i:nth-child(2) { animation-delay: .12s !important; } .eq i:nth-child(3) { animation-delay: .24s !important; }
+  .eq i:nth-child(4) { animation-delay: .36s !important; } .eq i:nth-child(5) { animation-delay: .08s !important; }
+  @keyframes bar { 0%, 100% { height: 4px; } 50% { height: 18px; } }
+  .pad .prog { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent); width: 0; }
+  .empty { color: var(--dim); padding: 30px 8px; text-align: center; grid-column: 1 / -1; }
+  .copy { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  code { background: var(--panel2); padding: 6px 10px; border-radius: 8px; font-size: 15px; }
+  footer { color: var(--dim); font-size: 13px; margin-top: 46px; text-align: center; }
+
+  @media (max-width: 640px) { form { grid-template-columns: 1fr; } .tools input { max-width: none; margin-left: 0; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div>
+      <h1>BeatPad <span>Community</span></h1>
+      <div class="by">by TRJacob</div>
+    </div>
+  </header>
+  <p class="lead">Sounds made by BeatPad users, for the soundboard on Meta Quest. Send yours in below. New sounds are looked at within 1 to 2 days, and once approved they show up in the app's Community tab.</p>
+
+  <div id="setup" class="banner" hidden></div>
+
+  <h2>Send in a sound</h2>
+  <ol class="steps">
+    <li><b>Fill this in</b>Your name, the sound's name, and the file.</li>
+    <li><b>Attach it on GitHub</b>The next page is GitHub's form with your answers filled in. Attach the same file and press Submit. A free GitHub account is needed for this step.</li>
+    <li><b>Wait 1 to 2 days</b>Every sound is checked by hand before it goes live.</li>
+    <li><b>Find it in BeatPad</b>Community tab, then REFRESH.</li>
+  </ol>
+
+  <div class="card" style="margin-top:14px">
+    <form id="form" autocomplete="off">
+      <div>
+        <label for="author">Your name</label>
+        <input id="author" type="text" maxlength="30" placeholder="Sam">
+      </div>
+      <div>
+        <label for="sound">Sound name</label>
+        <input id="sound" type="text" maxlength="40" placeholder="Airhorn">
+      </div>
+      <div>
+        <label for="cat">Category</label>
+        <select id="cat">
+          <option>Drums</option><option>Bass</option><option selected>FX</option><option>Fun</option><option>Nature</option>
+          <option>Voice</option><option>Music</option><option>Alerts</option><option>Other</option>
+        </select>
+      </div>
+      <div>
+        <label>Your sound</label>
+        <div class="drop" id="drop">
+          <span id="dropText">Tap to choose a file, or drop it here<br><small>wav, mp3 or ogg, up to 30 seconds</small></span>
+          <input id="file" type="file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.flac,.zip">
+        </div>
+      </div>
+      <div class="wide check" id="check">
+        <button type="button" class="ghost" id="play">PLAY</button>
+        <canvas id="wave" width="600" height="44"></canvas>
+        <div class="meta" id="meta"></div>
+      </div>
+      <label class="wide rules" for="rules" style="text-transform:none;letter-spacing:0;font-size:14px;font-weight:400">
+        <input id="rules" type="checkbox">
+        <span>This sound is mine, or it is public domain / CC0. It isn't taken from a song, a game or a film. It is clean, and I'm happy for it to be shown in BeatPad with the name above.</span>
+      </label>
+      <div class="wide">
+        <button type="submit" id="go" disabled>CONTINUE ON GITHUB</button>
+        <p class="hint" id="goHint" style="margin-top:10px">Fill in everything above to continue.</p>
+      </div>
+    </form>
+  </div>
+
+  <h2>Community sounds</h2>
+  <div class="tools">
+    <span id="chips" style="display:contents"></span>
+    <input id="search" type="text" placeholder="Search" aria-label="Search sounds">
+  </div>
+  <div class="grid" id="grid"><div class="empty">Loading...</div></div>
+
+  <h2>Get them in BeatPad</h2>
+  <div class="card">
+    <p style="margin-top:0">Open BeatPad, go to the <b>COMMUNITY</b> tab, type this in the box and press CONNECT:</p>
+    <div class="copy"><code id="conn">owner/repo</code><button type="button" class="ghost" id="copy">COPY</button></div>
+    <p class="hint" style="margin-top:12px">Then press ADD on any sound to put it on your pads.</p>
+  </div>
+
+  <footer>BeatPad by TRJacob. Sounds belong to the people who made them.</footer>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+  const MAX_SECONDS = 30, MAX_MB = 10;
+
+  // ---------- which repo is this page for ----------
+  function detectRepo() {
+    const q = new URLSearchParams(location.search).get('repo');
+    if (q && REPO_RE.test(q)) return q;
+    const meta = (document.querySelector('meta[name="beatpad-repo"]') || {}).content || '';
+    if (REPO_RE.test(meta.trim())) return meta.trim();
+    const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
+    const seg = location.pathname.split('/').filter(Boolean)[0];
+    if (m && seg && !/\.html?$/i.test(seg)) return m[1] + '/' + seg;
+    return null;
+  }
+  const repo = detectRepo();
+  $('conn').textContent = repo || 'owner/repo';
+  if (!repo) {
+    const s = $('setup');
+    s.hidden = false;
+    s.textContent = 'This page doesn\'t know which GitHub repo it belongs to yet. Open it from owner.github.io/repo, or add ?repo=owner/repo to the address.';
+  }
+
+  // ---------- the form ----------
+  const el = { author: $('author'), sound: $('sound'), cat: $('cat'), file: $('file'), rules: $('rules'), go: $('go'), hint: $('goHint') };
+  let fileOk = false, fileName = '', objectUrl = null, audio = null;
+
+  function refreshGo() {
+    const missing = [];
+    if (!el.author.value.trim()) missing.push('your name');
+    if (!el.sound.value.trim()) missing.push('the sound\'s name');
+    if (!fileOk) missing.push('a sound file that passes the check');
+    if (!el.rules.checked) missing.push('the tick box');
+    if (!repo) missing.push('the repo (see the red note at the top)');
+    el.go.disabled = missing.length > 0;
+    el.hint.textContent = missing.length ? 'Still needed: ' + missing.join(', ') + '.' :
+      'On the next page attach the same file' + (fileName ? ' (' + fileName + ')' : '') + ' and press Submit new issue.';
+  }
+  ['input', 'change'].forEach(ev => document.getElementById('form').addEventListener(ev, refreshGo));
+
+  const drop = $('drop');
+  drop.addEventListener('click', () => el.file.click());
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => {
+    if (e.dataTransfer.files.length) { el.file.files = e.dataTransfer.files; checkFile(); }
+  });
+  el.file.addEventListener('change', checkFile);
+
+  function say(ok, title, detail) {
+    $('check').classList.add('show');
+    const meta = $('meta');
+    meta.textContent = '';
+    const b = document.createElement('b');
+    b.className = ok ? 'ok' : 'bad';
+    b.textContent = title;
+    meta.append(b, detail);
+  }
+
+  function drawWave(buffer) {
+    const c = $('wave'), g = c.getContext('2d');
+    g.clearRect(0, 0, c.width, c.height);
+    const data = buffer.getChannelData(0), step = Math.max(1, Math.floor(data.length / c.width));
+    g.fillStyle = '#7c5cff';
+    for (let x = 0; x < c.width; x++) {
+      let peak = 0;
+      for (let i = x * step, end = Math.min(data.length, i + step); i < end; i++) peak = Math.max(peak, Math.abs(data[i]));
+      const h = Math.max(2, peak * c.height);
+      g.fillRect(x, (c.height - h) / 2, 1, h);
+    }
+  }
+
+  async function checkFile() {
+    fileOk = false; fileName = '';
+    if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
+    $('play').hidden = true;
+    const f = el.file.files[0];
+    if (!f) { refreshGo(); return; }
+    fileName = f.name;
+    $('dropText').textContent = f.name;
+    if (f.size > MAX_MB * 1024 * 1024) { say(false, 'Too big', 'GitHub takes files up to ' + MAX_MB + ' MB.'); refreshGo(); return; }
+    if (/\.zip$/i.test(f.name)) {
+      fileOk = true;
+      say(true, 'Zip file', 'It will be opened and checked after you send it.');
+      refreshGo(); return;
+    }
+    try {
+      const Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const buffer = await new Ctx(1, 1, 44100).decodeAudioData(await f.arrayBuffer());
+      const len = buffer.duration;
+      drawWave(buffer);
+      objectUrl = URL.createObjectURL(f);
+      $('play').hidden = false;
+      if (len > MAX_SECONDS + 0.5) say(false, len.toFixed(1) + ' seconds', 'Too long. The limit is ' + MAX_SECONDS + ' seconds.');
+      else { fileOk = true; say(true, len.toFixed(1) + ' seconds', 'Sounds good, this file can be sent.'); }
+    } catch (e) {
+      say(false, 'Couldn\'t read this file', 'Use a wav, mp3 or ogg file, or a zip holding one.');
+    }
+    refreshGo();
+  }
+
+  $('play').addEventListener('click', () => {
+    if (!objectUrl) return;
+    if (audio) audio.pause();
+    audio = new Audio(objectUrl);
+    audio.play().catch(() => {});
+  });
+
+  $('form').addEventListener('submit', e => {
+    e.preventDefault();
+    if (el.go.disabled || !repo) return;
+    const q = new URLSearchParams({
+      template: 'submit-sound.yml',
+      title: '[Sound] ' + el.sound.value.trim(),
+      author: el.author.value.trim(),
+      sound_name: el.sound.value.trim(),
+      category: el.cat.value
+    });
+    window.open('https://github.com/' + repo + '/issues/new?' + q.toString(), '_blank', 'noopener');
+  });
+
+  // ---------- the gallery ----------
+  let sounds = [], cat = 'All', query = '', current = null, curAudio = null;
+
+  async function loadSounds() {
+    try {
+      const r = await fetch('index.json', { cache: 'no-cache' });
+      if (!r.ok) throw new Error(r.status);
+      const j = await r.json();
+      sounds = (Array.isArray(j.sounds) ? j.sounds : []).filter(s => s && typeof s.file === 'string' && s.name).reverse();
+    } catch (e) {
+      sounds = [];
+      $('grid').innerHTML = '';
+      const d = document.createElement('div'); d.className = 'empty'; d.textContent = 'Couldn\'t load the sound list.';
+      $('grid').append(d);
+      return;
+    }
+    drawChips(); drawGrid();
+  }
+
+  function drawChips() {
+    const cats = ['All', ...new Set(sounds.map(s => s.category || 'Community'))];
+    const box = $('chips');
+    box.textContent = '';
+    cats.forEach(c => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip' + (c === cat ? ' on' : ''); b.textContent = c.toUpperCase();
+      b.style.cssText = 'font-weight:700';
+      b.addEventListener('click', () => { cat = c; drawChips(); drawGrid(); });
+      box.append(b);
+    });
+  }
+
+  function soundUrl(file) {
+    try {
+      const u = new URL(file, location.href);
+      return u.protocol === 'https:' || u.origin === location.origin ? u.href : null;
+    } catch (e) { return null; }
+  }
+
+  function drawGrid() {
+    const grid = $('grid');
+    grid.textContent = '';
+    const shown = sounds.filter(s => (cat === 'All' || (s.category || 'Community') === cat) &&
+      (!query || (s.name + ' ' + (s.author || '')).toLowerCase().includes(query)));
+    if (!shown.length) {
+      const d = document.createElement('div'); d.className = 'empty';
+      d.textContent = sounds.length ? 'No sound matches.' : 'No sounds yet. Be the first to send one in!';
+      grid.append(d); return;
+    }
+    shown.forEach((s, i) => {
+      const url = soundUrl(s.file);
+      if (!url) return;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'pad'; b.style.animationDelay = Math.min(i, 14) * 35 + 'ms';
+      if (current === url) b.classList.add('playing');
+      const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = s.name;
+      const sub = document.createElement('div'); sub.className = 'sub';
+      sub.textContent = (s.author ? 'by ' + s.author : 'community') + (s.seconds ? '  -  ' + Number(s.seconds).toFixed(1) + ' s' : '');
+      const tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = s.category || 'Community';
+      const eq = document.createElement('div'); eq.className = 'eq';
+      for (let k = 0; k < 5; k++) eq.append(document.createElement('i'));
+      const prog = document.createElement('div'); prog.className = 'prog';
+      b.append(nm, sub, tag, eq, prog);
+      b.addEventListener('click', () => toggle(url, b, prog));
+      grid.append(b);
+    });
+  }
+
+  function toggle(url, btn, prog) {
+    if (curAudio) { curAudio.pause(); curAudio = null; }
+    document.querySelectorAll('.pad.playing').forEach(p => { p.classList.remove('playing'); p.querySelector('.prog').style.width = '0'; });
+    if (current === url) { current = null; return; }
+    current = url;
+    curAudio = new Audio(url);
+    const a = curAudio;
+    btn.classList.add('playing');
+    a.addEventListener('timeupdate', () => { if (a.duration) prog.style.width = (a.currentTime / a.duration * 100) + '%'; });
+    a.addEventListener('ended', () => { if (current === url) current = null; btn.classList.remove('playing'); prog.style.width = '0'; });
+    a.addEventListener('error', () => { if (current === url) current = null; btn.classList.remove('playing'); });
+    a.play().catch(() => { current = null; btn.classList.remove('playing'); });
+  }
+
+  $('search').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); drawGrid(); });
+  $('copy').addEventListener('click', async () => {
+    const t = $('conn').textContent, b = $('copy');
+    try { await navigator.clipboard.writeText(t); b.textContent = 'COPIED'; } catch (e) { b.textContent = 'SELECT IT ABOVE'; }
+    setTimeout(() => { b.textContent = 'COPY'; }, 1600);
+  });
+
+  refreshGo();
+  loadSounds();
+})();
+</script>
+</body>
+</html>
